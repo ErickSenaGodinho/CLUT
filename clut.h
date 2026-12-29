@@ -5,7 +5,6 @@
 
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdint.h>
 
 #ifndef CLUT_STREAM_DEFAULT
 #define CLUT_STREAM_DEFAULT stdout
@@ -52,8 +51,6 @@
 #define CLUT_MSG_MEMORY_NULL "One of the pointers is NULL"
 #define CLUT_MSG_MISMATCH_AT "Memory mismatch at byte offset "
 #define CLUT_MSG_ARRAY_MISMATCH_AT "Array mismatch at Element "
-#define CLUT_MSG_ARRAY_INDEX_START "["
-#define CLUT_MSG_ARRAY_INDEX_END "] "
 #define CLUT_MSG_BYTE_OFFSET ", Byte Offset "
 #define CLUT_MSG_WAS " but was "
 
@@ -484,12 +481,10 @@ CLUT_API void ClutAssertWithinDoubleArray(const double *expected, double delta, 
 #include <time.h>
 
 #ifndef CLUT_REALLOC
-#include <stdlib.h>
 #define CLUT_REALLOC realloc
 #endif
 
 #ifndef CLUT_FREE
-#include <stdlib.h>
 #define CLUT_FREE free
 #endif
 
