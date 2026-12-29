@@ -614,8 +614,7 @@ static bool clut_strings_equal(const char *expected, const char *actual, size_t 
   return true;
 }
 
-#define CLUT_CALCULATE_SIGNED_DIFF(expected, actual) ((actual) > (expected) ? (uintmax_t)(actual) - (uintmax_t)(expected) : (uintmax_t)(expected) - (uintmax_t)(actual))
-#define CLUT_CALCULATE_UNSIGNED_DIFF(expected, actual) ((actual) > (expected) ? (actual) - (expected) : (expected) - (actual))
+#define CLUT_CALCULATE_DIFF(expected, actual) ((actual) > (expected) ? (uintmax_t)(actual) - (uintmax_t)(expected) : (uintmax_t)(expected) - (uintmax_t)(actual))
 
 static bool clut_within_check_float(float expected, float actual, float delta, float *diff) {
   *diff = clut_abs_float(actual - expected);
@@ -1012,7 +1011,7 @@ static void clut_message_append_char(char c) {
   }
 }
 static void clut_message_append_int(int v) { clut_string_builder_append_format(&Clut.runner.failure_message, "%d", v); }
-static void clut_message_append_uint(size_t v) { clut_string_builder_append_format(&Clut.runner.failure_message, "%zu", v); }
+static void clut_message_append_uint(uintmax_t v) { clut_string_builder_append_format(&Clut.runner.failure_message, "%ju", v); }
 static void clut_message_append_float(float v) { clut_string_builder_append_format(&Clut.runner.failure_message, "%.5f", v); }
 static void clut_message_append_double(double v) { clut_string_builder_append_format(&Clut.runner.failure_message, "%.9f", v); }
 static void clut_message_append_ptr(const void *p) { clut_string_builder_append_format(&Clut.runner.failure_message, "%p", p); }
@@ -1496,7 +1495,7 @@ CLUT_API void ClutAssertLessOrEqualDouble(double threshold, double actual, const
 
 CLUT_API void ClutAssertWithinChar(char expected, size_t delta, char actual, const char *file, int line, const char *msg) {
   CLUT_ABORT_IF_FAILED_OR_SKIPPED;
-  uintmax_t diff = CLUT_CALCULATE_SIGNED_DIFF(expected, actual);
+  uintmax_t diff = CLUT_CALCULATE_DIFF(expected, actual);
   if (diff <= delta)
     return;
   CLUT_REGISTER_WITHIN_FAILURE(clut_message_append_char, clut_message_append_uint, expected, delta, diff, file, line, msg, false, 0);
@@ -1504,7 +1503,7 @@ CLUT_API void ClutAssertWithinChar(char expected, size_t delta, char actual, con
 
 CLUT_API void ClutAssertWithinInt(int expected, size_t delta, int actual, const char *file, int line, const char *msg) {
   CLUT_ABORT_IF_FAILED_OR_SKIPPED;
-  uintmax_t diff = CLUT_CALCULATE_SIGNED_DIFF(expected, actual);
+  uintmax_t diff = CLUT_CALCULATE_DIFF(expected, actual);
   if (diff <= delta)
     return;
   CLUT_REGISTER_WITHIN_FAILURE(clut_message_append_int, clut_message_append_uint, expected, delta, diff, file, line, msg, false, 0);
@@ -1512,7 +1511,7 @@ CLUT_API void ClutAssertWithinInt(int expected, size_t delta, int actual, const 
 
 CLUT_API void ClutAssertWithinUint(size_t expected, size_t delta, size_t actual, const char *file, int line, const char *msg) {
   CLUT_ABORT_IF_FAILED_OR_SKIPPED;
-  size_t diff = CLUT_CALCULATE_UNSIGNED_DIFF(expected, actual);
+  uintmax_t diff = CLUT_CALCULATE_DIFF(expected, actual);
   if (diff <= delta)
     return;
   CLUT_REGISTER_WITHIN_FAILURE(clut_message_append_uint, clut_message_append_uint, expected, delta, diff, file, line, msg, false, 0);
@@ -1628,7 +1627,7 @@ CLUT_API void ClutAssertWithinCharArray(const char *expected, size_t delta, cons
   CLUT_ABORT_IF_FAILED_OR_SKIPPED;
   CLUT_CHECK_BUFFER_ARGS;
   for (size_t i = 0; i < num_elements; i++) {
-    uintmax_t diff = CLUT_CALCULATE_SIGNED_DIFF(expected[i], actual[i]);
+    uintmax_t diff = CLUT_CALCULATE_DIFF(expected[i], actual[i]);
     if (diff <= delta)
       continue;
     CLUT_REGISTER_WITHIN_FAILURE(clut_message_append_char, clut_message_append_uint, expected[i], delta, diff, file, line, msg, true, i);
@@ -1640,7 +1639,7 @@ CLUT_API void ClutAssertWithinIntArray(const int *expected, size_t delta, const 
   CLUT_ABORT_IF_FAILED_OR_SKIPPED;
   CLUT_CHECK_BUFFER_ARGS;
   for (size_t i = 0; i < num_elements; i++) {
-    uintmax_t diff = CLUT_CALCULATE_SIGNED_DIFF(expected[i], actual[i]);
+    uintmax_t diff = CLUT_CALCULATE_DIFF(expected[i], actual[i]);
     if (diff <= delta)
       continue;
     CLUT_REGISTER_WITHIN_FAILURE(clut_message_append_int, clut_message_append_uint, expected[i], delta, diff, file, line, msg, true, i);
@@ -1652,7 +1651,7 @@ CLUT_API void ClutAssertWithinUintArray(const size_t *expected, size_t delta, co
   CLUT_ABORT_IF_FAILED_OR_SKIPPED;
   CLUT_CHECK_BUFFER_ARGS;
   for (size_t i = 0; i < num_elements; i++) {
-    size_t diff = CLUT_CALCULATE_UNSIGNED_DIFF(expected[i], actual[i]);
+    uintmax_t diff = CLUT_CALCULATE_DIFF(expected[i], actual[i]);
     if (diff <= delta)
       continue;
     CLUT_REGISTER_WITHIN_FAILURE(clut_message_append_uint, clut_message_append_uint, expected[i], delta, diff, file, line, msg, true, i);
