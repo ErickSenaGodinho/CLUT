@@ -424,25 +424,30 @@ CLUT_API void ClutAssertNotEqualString(const char *expected, const char *actual,
 CLUT_API void ClutAssertNotEqualStringLen(const char *expected, const char *actual, size_t len, const char *file, const int line, const char *msg);
 CLUT_API void ClutAssertNotEqualPtr(const void *expected, const void *actual, const char *file, const int line, const char *msg);
 
-CLUT_API void ClutAssertGreaterThanInt(int expected, int actual, const char *file, int line, const char *msg);
-CLUT_API void ClutAssertGreaterOrEqualInt(int expected, int actual, const char *file, int line, const char *msg);
-CLUT_API void ClutAssertLessThanInt(int expected, int actual, const char *file, int line, const char *msg);
-CLUT_API void ClutAssertLessOrEqualInt(int expected, int actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertGreaterThanChar(char threshold, char actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertGreaterOrEqualChar(char threshold, char actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertLessThanChar(char threshold, char actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertLessOrEqualChar(char threshold, char actual, const char *file, int line, const char *msg);
 
-CLUT_API void ClutAssertGreaterThanUint(size_t expected, size_t actual, const char *file, int line, const char *msg);
-CLUT_API void ClutAssertGreaterOrEqualUint(size_t expected, size_t actual, const char *file, int line, const char *msg);
-CLUT_API void ClutAssertLessThanUint(size_t expected, size_t actual, const char *file, int line, const char *msg);
-CLUT_API void ClutAssertLessOrEqualUint(size_t expected, size_t actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertGreaterThanInt(int threshold, int actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertGreaterOrEqualInt(int threshold, int actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertLessThanInt(int threshold, int actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertLessOrEqualInt(int threshold, int actual, const char *file, int line, const char *msg);
 
-CLUT_API void ClutAssertGreaterThanFloat(float expected, float actual, const char *file, int line, const char *msg);
-CLUT_API void ClutAssertGreaterOrEqualFloat(float expected, float actual, const char *file, int line, const char *msg);
-CLUT_API void ClutAssertLessThanFloat(float expected, float actual, const char *file, int line, const char *msg);
-CLUT_API void ClutAssertLessOrEqualFloat(float expected, float actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertGreaterThanUint(size_t threshold, size_t actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertGreaterOrEqualUint(size_t threshold, size_t actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertLessThanUint(size_t threshold, size_t actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertLessOrEqualUint(size_t threshold, size_t actual, const char *file, int line, const char *msg);
 
-CLUT_API void ClutAssertGreaterThanDouble(double expected, double actual, const char *file, int line, const char *msg);
-CLUT_API void ClutAssertGreaterOrEqualDouble(double expected, double actual, const char *file, int line, const char *msg);
-CLUT_API void ClutAssertLessThanDouble(double expected, double actual, const char *file, int line, const char *msg);
-CLUT_API void ClutAssertLessOrEqualDouble(double expected, double actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertGreaterThanFloat(float threshold, float actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertGreaterOrEqualFloat(float threshold, float actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertLessThanFloat(float threshold, float actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertLessOrEqualFloat(float threshold, float actual, const char *file, int line, const char *msg);
+
+CLUT_API void ClutAssertGreaterThanDouble(double threshold, double actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertGreaterOrEqualDouble(double threshold, double actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertLessThanDouble(double threshold, double actual, const char *file, int line, const char *msg);
+CLUT_API void ClutAssertLessOrEqualDouble(double threshold, double actual, const char *file, int line, const char *msg);
 
 CLUT_API void ClutAssertWithinChar(char expected, size_t delta, char actual, const char *file, const int line, const char *msg);
 CLUT_API void ClutAssertWithinInt(int expected, size_t delta, int actual, const char *file, const int line, const char *msg);
