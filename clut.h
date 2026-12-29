@@ -652,16 +652,13 @@ CLUT_STATE_LINKAGE const ClutReporter *ClutCustomReporter = NULL;
   } while (0)
 
 #ifdef CLUT_HAS_LONGJMP
-#define CLUT_RUN_GUARDED(call)                                                                                                                                                                                                                                     \
-  if (setjmp(Clut.current_test.jmp_buffer) == 0) {                                                                                                                                                                                                                 \
-    call;                                                                                                                                                                                                                                                          \
-  }
+#define CLUT_GUARD if (setjmp(Clut.current_test.jmp_buffer) == 0)
 #else
-#define CLUT_RUN_GUARDED(call)                                                                                                                                                                                                                                     \
-  {                                                                                                                                                                                                                                                                \
-    call;                                                                                                                                                                                                                                                          \
-  }
+#define CLUT_GUARD
 #endif
+
+#define CLUT_RUN_GUARDED(call)                                                                                                                                                                                                                                     \
+  CLUT_GUARD { call; }
 
 /* ===== Reporters ===== */
 
