@@ -207,14 +207,10 @@ typedef struct {
 #define CLUT_HOOK_SYMBOL(name, suffix) clut_##name##_##suffix
 #define CLUT_HOOK_PROTOTYPE(name, suffix) CLUT_API void CLUT_HOOK_SYMBOL(name, suffix)(void)
 
-#define CLUT_HOOK_DEFINITION(name, suffix)                                                                                                                                                                                                                         \
-  CLUT_HOOK_PROTOTYPE(name, suffix);                                                                                                                                                                                                                               \
-  CLUT_HOOK_PROTOTYPE(name, suffix)
-
-#define HOOK_BEFORE_ALL(name) CLUT_HOOK_DEFINITION(name, before_all)
-#define HOOK_BEFORE_EACH(name) CLUT_HOOK_DEFINITION(name, before_each)
-#define HOOK_AFTER_ALL(name) CLUT_HOOK_DEFINITION(name, after_all)
-#define HOOK_AFTER_EACH(name) CLUT_HOOK_DEFINITION(name, after_each)
+#define HOOK_BEFORE_ALL(name) CLUT_HOOK_PROTOTYPE(name, before_all)
+#define HOOK_BEFORE_EACH(name) CLUT_HOOK_PROTOTYPE(name, before_each)
+#define HOOK_AFTER_ALL(name) CLUT_HOOK_PROTOTYPE(name, after_all)
+#define HOOK_AFTER_EACH(name) CLUT_HOOK_PROTOTYPE(name, after_each)
 
 #define USE_HOOK_BEFORE_ALL(hook) ClutSetHookBeforeAll(CLUT_HOOK_SYMBOL(hook, before_all))
 #define USE_HOOK_BEFORE_EACH(hook) ClutSetHookBeforeEach(CLUT_HOOK_SYMBOL(hook, before_each))
@@ -224,25 +220,25 @@ typedef struct {
 #define CLUT_TEST_BODY(name) clut_test_##name
 #define CLUT_TEST_WRAPPER(name) clut_run_test_##name
 
-#define TEST(name)                                                                                                                                                                                                                                                 \
-  static void CLUT_TEST_BODY(name)(void);                                                                                                                                                                                                                          \
-  CLUT_API void CLUT_TEST_WRAPPER(name)(void) { ClutRunTest(CLUT_TEST_BODY(name)); }                                                                                                                                                                               \
+#define TEST(name)                                                                                                                                                                                                                                                                                                             \
+  static void CLUT_TEST_BODY(name)(void);                                                                                                                                                                                                                                                                                      \
+  CLUT_API void CLUT_TEST_WRAPPER(name)(void) { ClutRunTest(CLUT_TEST_BODY(name)); }                                                                                                                                                                                                                                           \
   static void CLUT_TEST_BODY(name)(void)
 
-#define REPEATED_TEST(name, iterations)                                                                                                                                                                                                                            \
-  static void CLUT_TEST_BODY(name)(ClutIterationInfo input);                                                                                                                                                                                                       \
-  CLUT_API void CLUT_TEST_WRAPPER(name)(void) { ClutRunRepeatedWithThreshold(CLUT_TEST_BODY(name), iterations, 0); }                                                                                                                                               \
+#define REPEATED_TEST(name, iterations)                                                                                                                                                                                                                                                                                        \
+  static void CLUT_TEST_BODY(name)(ClutIterationInfo input);                                                                                                                                                                                                                                                                   \
+  CLUT_API void CLUT_TEST_WRAPPER(name)(void) { ClutRunRepeatedWithThreshold(CLUT_TEST_BODY(name), iterations, 0); }                                                                                                                                                                                                           \
   static void CLUT_TEST_BODY(name)(ClutIterationInfo input)
 
-#define REPEATED_TEST_WITH_THRESHOLD(name, iterations, failure_threshold)                                                                                                                                                                                          \
-  static void CLUT_TEST_BODY(name)(ClutIterationInfo input);                                                                                                                                                                                                       \
-  CLUT_API void CLUT_TEST_WRAPPER(name)(void) { ClutRunRepeatedWithThreshold(CLUT_TEST_BODY(name), iterations, failure_threshold); }                                                                                                                               \
+#define REPEATED_TEST_WITH_THRESHOLD(name, iterations, failure_threshold)                                                                                                                                                                                                                                                      \
+  static void CLUT_TEST_BODY(name)(ClutIterationInfo input);                                                                                                                                                                                                                                                                   \
+  CLUT_API void CLUT_TEST_WRAPPER(name)(void) { ClutRunRepeatedWithThreshold(CLUT_TEST_BODY(name), iterations, failure_threshold); }                                                                                                                                                                                           \
   static void CLUT_TEST_BODY(name)(ClutIterationInfo input)
 
-#define PARAM_TEST(name, Type, ...)                                                                                                                                                                                                                                \
-  static void CLUT_TEST_BODY(name)(Type input);                                                                                                                                                                                                                    \
-  static void clut_param_thunk_##name(const void *p) { CLUT_TEST_BODY(name)(*(Type const *)p); }                                                                                                                                                                   \
-  CLUT_API void CLUT_TEST_WRAPPER(name)(void) { ClutRunParamTest(clut_param_thunk_##name, Type, __VA_ARGS__); }                                                                                                                                                    \
+#define PARAM_TEST(name, Type, ...)                                                                                                                                                                                                                                                                                            \
+  static void CLUT_TEST_BODY(name)(Type input);                                                                                                                                                                                                                                                                                \
+  static void clut_param_thunk_##name(const void *p) { CLUT_TEST_BODY(name)(*(Type const *)p); }                                                                                                                                                                                                                               \
+  CLUT_API void CLUT_TEST_WRAPPER(name)(void) { ClutRunParamTest(clut_param_thunk_##name, Type, __VA_ARGS__); }                                                                                                                                                                                                                \
   static void CLUT_TEST_BODY(name)(Type input)
 
 /* ===== Lifecycle Macros ===== */
@@ -423,10 +419,10 @@ CLUT_API void ClutRunTest(ClutTestFn test_fn);
 CLUT_API void ClutRunRepeatedWithThreshold(ClutRepeatedTestFn test_fn, size_t iterations, size_t failure_threshold);
 CLUT_API void ClutRunParamTestImpl(ClutParamTestFn test_fn, const void *items, size_t item_size, size_t count);
 
-#define ClutRunParamTest(test_fn, Type, ...)                                                                                                                                                                                                                       \
-  do {                                                                                                                                                                                                                                                             \
-    static Type const clut_params_[] = __VA_ARGS__;                                                                                                                                                                                                                \
-    ClutRunParamTestImpl((test_fn), clut_params_, sizeof(Type), sizeof(clut_params_) / sizeof(Type));                                                                                                                                                              \
+#define ClutRunParamTest(test_fn, Type, ...)                                                                                                                                                                                                                                                                                   \
+  do {                                                                                                                                                                                                                                                                                                                         \
+    static Type const clut_params_[] = __VA_ARGS__;                                                                                                                                                                                                                                                                            \
+    ClutRunParamTestImpl((test_fn), clut_params_, sizeof(Type), sizeof(clut_params_) / sizeof(Type));                                                                                                                                                                                                                          \
   } while (0)
 
 CLUT_API void ClutSkipTest();
@@ -547,45 +543,45 @@ CLUT_API void ClutAssertWithinDoubleArray(const double *expected, double delta, 
 #define CLUT_DA_INIT_CAP 256
 #endif
 
-#define clut_da_reserve(da, expected_capacity)                                                                                                                                                                                                                     \
-  do {                                                                                                                                                                                                                                                             \
-    if ((expected_capacity) > (da)->capacity) {                                                                                                                                                                                                                    \
-      if ((da)->capacity == 0) {                                                                                                                                                                                                                                   \
-        (da)->capacity = CLUT_DA_INIT_CAP;                                                                                                                                                                                                                         \
-      }                                                                                                                                                                                                                                                            \
-      while ((expected_capacity) > (da)->capacity) {                                                                                                                                                                                                               \
-        (da)->capacity *= 2;                                                                                                                                                                                                                                       \
-      }                                                                                                                                                                                                                                                            \
-      (da)->items = CLUT_REALLOC((da)->items, (da)->capacity * sizeof(*(da)->items));                                                                                                                                                                              \
-    }                                                                                                                                                                                                                                                              \
+#define clut_da_reserve(da, expected_capacity)                                                                                                                                                                                                                                                                                 \
+  do {                                                                                                                                                                                                                                                                                                                         \
+    if ((expected_capacity) > (da)->capacity) {                                                                                                                                                                                                                                                                                \
+      if ((da)->capacity == 0) {                                                                                                                                                                                                                                                                                               \
+        (da)->capacity = CLUT_DA_INIT_CAP;                                                                                                                                                                                                                                                                                     \
+      }                                                                                                                                                                                                                                                                                                                        \
+      while ((expected_capacity) > (da)->capacity) {                                                                                                                                                                                                                                                                           \
+        (da)->capacity *= 2;                                                                                                                                                                                                                                                                                                   \
+      }                                                                                                                                                                                                                                                                                                                        \
+      (da)->items = CLUT_REALLOC((da)->items, (da)->capacity * sizeof(*(da)->items));                                                                                                                                                                                                                                          \
+    }                                                                                                                                                                                                                                                                                                                          \
   } while (0)
 
-#define clut_da_append(da, item)                                                                                                                                                                                                                                   \
-  do {                                                                                                                                                                                                                                                             \
-    clut_da_reserve((da), (da)->count + 1);                                                                                                                                                                                                                        \
-    (da)->items[(da)->count++] = (item);                                                                                                                                                                                                                           \
+#define clut_da_append(da, item)                                                                                                                                                                                                                                                                                               \
+  do {                                                                                                                                                                                                                                                                                                                         \
+    clut_da_reserve((da), (da)->count + 1);                                                                                                                                                                                                                                                                                    \
+    (da)->items[(da)->count++] = (item);                                                                                                                                                                                                                                                                                       \
   } while (0)
 
-#define clut_da_append_many(da, new_items, new_items_count)                                                                                                                                                                                                        \
-  do {                                                                                                                                                                                                                                                             \
-    clut_da_reserve((da), (da)->count + (new_items_count));                                                                                                                                                                                                        \
-    memcpy((da)->items + (da)->count, (new_items), (new_items_count) * sizeof(*(da)->items));                                                                                                                                                                      \
-    (da)->count += (new_items_count);                                                                                                                                                                                                                              \
+#define clut_da_append_many(da, new_items, new_items_count)                                                                                                                                                                                                                                                                    \
+  do {                                                                                                                                                                                                                                                                                                                         \
+    clut_da_reserve((da), (da)->count + (new_items_count));                                                                                                                                                                                                                                                                    \
+    memcpy((da)->items + (da)->count, (new_items), (new_items_count) * sizeof(*(da)->items));                                                                                                                                                                                                                                  \
+    (da)->count += (new_items_count);                                                                                                                                                                                                                                                                                          \
   } while (0)
 
 #define clut_da_foreach(Type, it, da) for (Type *it = (da)->items; it < (da)->items + (da)->count; ++it)
 
-#define clut_da_free(da)                                                                                                                                                                                                                                           \
-  do {                                                                                                                                                                                                                                                             \
-    CLUT_FREE((da)->items);                                                                                                                                                                                                                                        \
-    (da)->items = NULL;                                                                                                                                                                                                                                            \
-    (da)->count = 0;                                                                                                                                                                                                                                               \
-    (da)->capacity = 0;                                                                                                                                                                                                                                            \
+#define clut_da_free(da)                                                                                                                                                                                                                                                                                                       \
+  do {                                                                                                                                                                                                                                                                                                                         \
+    CLUT_FREE((da)->items);                                                                                                                                                                                                                                                                                                    \
+    (da)->items = NULL;                                                                                                                                                                                                                                                                                                        \
+    (da)->count = 0;                                                                                                                                                                                                                                                                                                           \
+    (da)->capacity = 0;                                                                                                                                                                                                                                                                                                        \
   } while (0)
 
-#define clut_da_clear(da)                                                                                                                                                                                                                                          \
-  do {                                                                                                                                                                                                                                                             \
-    (da)->count = 0;                                                                                                                                                                                                                                               \
+#define clut_da_clear(da)                                                                                                                                                                                                                                                                                                      \
+  do {                                                                                                                                                                                                                                                                                                                         \
+    (da)->count = 0;                                                                                                                                                                                                                                                                                                           \
   } while (0)
 
 static void clut_string_builder_append(ClutStringBuilder *sb, const char *str) {
@@ -669,11 +665,11 @@ CLUT_STATE_LINKAGE const ClutReporter *ClutCustomReporter = NULL;
 #endif /* CLUT_HAS_LONGJMP */
 #endif /* CLUT_ABORT_TEST */
 
-#define CLUT_ABORT_IF_FAILED_OR_SKIPPED                                                                                                                                                                                                                            \
-  do {                                                                                                                                                                                                                                                             \
-    if (Clut.current_test.failed || Clut.current_test.skipped) {                                                                                                                                                                                                   \
-      CLUT_ABORT_TEST;                                                                                                                                                                                                                                             \
-    }                                                                                                                                                                                                                                                              \
+#define CLUT_ABORT_IF_FAILED_OR_SKIPPED                                                                                                                                                                                                                                                                                        \
+  do {                                                                                                                                                                                                                                                                                                                         \
+    if (Clut.current_test.failed || Clut.current_test.skipped) {                                                                                                                                                                                                                                                               \
+      CLUT_ABORT_TEST;                                                                                                                                                                                                                                                                                                         \
+    }                                                                                                                                                                                                                                                                                                                          \
   } while (0)
 
 #ifdef CLUT_HAS_LONGJMP
@@ -682,7 +678,7 @@ CLUT_STATE_LINKAGE const ClutReporter *ClutCustomReporter = NULL;
 #define CLUT_GUARD
 #endif
 
-#define CLUT_RUN_GUARDED(call)                                                                                                                                                                                                                                     \
+#define CLUT_RUN_GUARDED(call)                                                                                                                                                                                                                                                                                                 \
   CLUT_GUARD { call; }
 
 /* ===== Reporters ===== */
@@ -1060,65 +1056,65 @@ static void clut_message_append_memory_location(size_t num_elements, size_t elem
   }
 }
 
-#define CLUT_FORMAT_COMPARISON_MESSAGE(append_val, lhs, op_str, rhs)                                                                                                                                                                                               \
-  do {                                                                                                                                                                                                                                                             \
-    clut_message_append(CLUT_MSG_EXPECTED);                                                                                                                                                                                                                        \
-    append_val((lhs));                                                                                                                                                                                                                                             \
-    clut_message_append((op_str));                                                                                                                                                                                                                                 \
-    append_val((rhs));                                                                                                                                                                                                                                             \
+#define CLUT_FORMAT_COMPARISON_MESSAGE(append_val, lhs, op_str, rhs)                                                                                                                                                                                                                                                           \
+  do {                                                                                                                                                                                                                                                                                                                         \
+    clut_message_append(CLUT_MSG_EXPECTED);                                                                                                                                                                                                                                                                                    \
+    append_val((lhs));                                                                                                                                                                                                                                                                                                         \
+    clut_message_append((op_str));                                                                                                                                                                                                                                                                                             \
+    append_val((rhs));                                                                                                                                                                                                                                                                                                         \
   } while (0)
 
-#define CLUT_FORMAT_WITHIN_MESSAGE(append_val, append_num, expected, delta, diff)                                                                                                                                                                                  \
-  do {                                                                                                                                                                                                                                                             \
-    clut_message_append(CLUT_MSG_EXPECTED);                                                                                                                                                                                                                        \
-    append_val((expected));                                                                                                                                                                                                                                        \
-    clut_message_append(CLUT_MSG_WITHIN_DELTA);                                                                                                                                                                                                                    \
-    append_num((delta));                                                                                                                                                                                                                                           \
-    clut_message_append(CLUT_MSG_BUT_DIFF);                                                                                                                                                                                                                        \
-    append_num((diff));                                                                                                                                                                                                                                            \
+#define CLUT_FORMAT_WITHIN_MESSAGE(append_val, append_num, expected, delta, diff)                                                                                                                                                                                                                                              \
+  do {                                                                                                                                                                                                                                                                                                                         \
+    clut_message_append(CLUT_MSG_EXPECTED);                                                                                                                                                                                                                                                                                    \
+    append_val((expected));                                                                                                                                                                                                                                                                                                    \
+    clut_message_append(CLUT_MSG_WITHIN_DELTA);                                                                                                                                                                                                                                                                                \
+    append_num((delta));                                                                                                                                                                                                                                                                                                       \
+    clut_message_append(CLUT_MSG_BUT_DIFF);                                                                                                                                                                                                                                                                                    \
+    append_num((diff));                                                                                                                                                                                                                                                                                                        \
   } while (0)
 
 /* ===== Internal Assertion Macros ===== */
 
-#define CLUT_ASSERT_COMPARE(append_fn, condition, lhs, op_str, rhs, file, line, msg)                                                                                                                                                                               \
-  do {                                                                                                                                                                                                                                                             \
-    CLUT_ABORT_IF_FAILED_OR_SKIPPED;                                                                                                                                                                                                                               \
-    if (condition)                                                                                                                                                                                                                                                 \
-      return;                                                                                                                                                                                                                                                      \
-    clut_message_append_user_text(msg);                                                                                                                                                                                                                            \
-    CLUT_FORMAT_COMPARISON_MESSAGE(append_fn, (lhs), (op_str), (rhs));                                                                                                                                                                                             \
-    clut_register_failure(file, line);                                                                                                                                                                                                                             \
+#define CLUT_ASSERT_COMPARE(append_fn, condition, lhs, op_str, rhs, file, line, msg)                                                                                                                                                                                                                                           \
+  do {                                                                                                                                                                                                                                                                                                                         \
+    CLUT_ABORT_IF_FAILED_OR_SKIPPED;                                                                                                                                                                                                                                                                                           \
+    if (condition)                                                                                                                                                                                                                                                                                                             \
+      return;                                                                                                                                                                                                                                                                                                                  \
+    clut_message_append_user_text(msg);                                                                                                                                                                                                                                                                                        \
+    CLUT_FORMAT_COMPARISON_MESSAGE(append_fn, (lhs), (op_str), (rhs));                                                                                                                                                                                                                                                         \
+    clut_register_failure(file, line);                                                                                                                                                                                                                                                                                         \
   } while (0)
 
-#define CLUT_CHECK_BUFFER_ARGS                                                                                                                                                                                                                                     \
-  do {                                                                                                                                                                                                                                                             \
-    if (num_elements == 0)                                                                                                                                                                                                                                         \
-      return;                                                                                                                                                                                                                                                      \
-    if (expected == actual)                                                                                                                                                                                                                                        \
-      return;                                                                                                                                                                                                                                                      \
-    if (expected == NULL || actual == NULL) {                                                                                                                                                                                                                      \
-      clut_message_append_user_text(msg);                                                                                                                                                                                                                          \
-      clut_message_append(CLUT_MSG_MEMORY_NULL);                                                                                                                                                                                                                   \
-      clut_register_failure(file, line);                                                                                                                                                                                                                           \
-      return;                                                                                                                                                                                                                                                      \
-    }                                                                                                                                                                                                                                                              \
+#define CLUT_CHECK_BUFFER_ARGS                                                                                                                                                                                                                                                                                                 \
+  do {                                                                                                                                                                                                                                                                                                                         \
+    if (num_elements == 0)                                                                                                                                                                                                                                                                                                     \
+      return;                                                                                                                                                                                                                                                                                                                  \
+    if (expected == actual)                                                                                                                                                                                                                                                                                                    \
+      return;                                                                                                                                                                                                                                                                                                                  \
+    if (expected == NULL || actual == NULL) {                                                                                                                                                                                                                                                                                  \
+      clut_message_append_user_text(msg);                                                                                                                                                                                                                                                                                      \
+      clut_message_append(CLUT_MSG_MEMORY_NULL);                                                                                                                                                                                                                                                                               \
+      clut_register_failure(file, line);                                                                                                                                                                                                                                                                                       \
+      return;                                                                                                                                                                                                                                                                                                                  \
+    }                                                                                                                                                                                                                                                                                                                          \
   } while (0)
 
-#define CLUT_REGISTER_ARRAY_MISMATCH_FAILURE(append_fn, exp_val, act_val, file, line, msg, index)                                                                                                                                                                  \
-  do {                                                                                                                                                                                                                                                             \
-    clut_message_append_user_text(msg);                                                                                                                                                                                                                            \
-    clut_message_append_array_prefix((index));                                                                                                                                                                                                                     \
-    CLUT_FORMAT_COMPARISON_MESSAGE(append_fn, (exp_val), CLUT_MSG_WAS, (act_val));                                                                                                                                                                                 \
-    clut_register_failure(file, line);                                                                                                                                                                                                                             \
+#define CLUT_REGISTER_ARRAY_MISMATCH_FAILURE(append_fn, exp_val, act_val, file, line, msg, index)                                                                                                                                                                                                                              \
+  do {                                                                                                                                                                                                                                                                                                                         \
+    clut_message_append_user_text(msg);                                                                                                                                                                                                                                                                                        \
+    clut_message_append_array_prefix((index));                                                                                                                                                                                                                                                                                 \
+    CLUT_FORMAT_COMPARISON_MESSAGE(append_fn, (exp_val), CLUT_MSG_WAS, (act_val));                                                                                                                                                                                                                                             \
+    clut_register_failure(file, line);                                                                                                                                                                                                                                                                                         \
   } while (0)
 
-#define CLUT_REGISTER_WITHIN_FAILURE(append_fn_val, append_fn_num, expected, delta, diff, file, line, msg, has_index, index)                                                                                                                                       \
-  do {                                                                                                                                                                                                                                                             \
-    clut_message_append_user_text(msg);                                                                                                                                                                                                                            \
-    if (has_index)                                                                                                                                                                                                                                                 \
-      clut_message_append_array_prefix(index);                                                                                                                                                                                                                     \
-    CLUT_FORMAT_WITHIN_MESSAGE(append_fn_val, append_fn_num, (expected), (delta), (diff));                                                                                                                                                                         \
-    clut_register_failure(file, line);                                                                                                                                                                                                                             \
+#define CLUT_REGISTER_WITHIN_FAILURE(append_fn_val, append_fn_num, expected, delta, diff, file, line, msg, has_index, index)                                                                                                                                                                                                   \
+  do {                                                                                                                                                                                                                                                                                                                         \
+    clut_message_append_user_text(msg);                                                                                                                                                                                                                                                                                        \
+    if (has_index)                                                                                                                                                                                                                                                                                                             \
+      clut_message_append_array_prefix(index);                                                                                                                                                                                                                                                                                 \
+    CLUT_FORMAT_WITHIN_MESSAGE(append_fn_val, append_fn_num, (expected), (delta), (diff));                                                                                                                                                                                                                                     \
+    clut_register_failure(file, line);                                                                                                                                                                                                                                                                                         \
   } while (0)
 
 /* ===== Internal Lifecycle ===== */
@@ -1395,14 +1391,8 @@ CLUT_API void ClutAssertEqualChar(char expected, char actual, const char *file, 
 CLUT_API void ClutAssertEqualInt(int expected, int actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_int, expected == actual, expected, CLUT_MSG_RECEIVED, actual, file, line, msg); }
 CLUT_API void ClutAssertEqualUint(size_t expected, size_t actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_uint, expected == actual, expected, CLUT_MSG_RECEIVED, actual, file, line, msg); }
 CLUT_API void ClutAssertEqualFloat(float expected, float actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_float, clut_floats_are_close(expected, actual), expected, CLUT_MSG_RECEIVED, actual, file, line, msg); }
-CLUT_API void ClutAssertEqualDouble(double expected, double actual, const char *file, int line, const char *msg) {
-  CLUT_ASSERT_COMPARE(clut_message_append_double, clut_doubles_are_close(expected, actual), expected, CLUT_MSG_RECEIVED, actual, file, line, msg);
-}
-
-CLUT_API void ClutAssertEqualString(const char *expected, const char *actual, const char *file, int line, const char *msg) {
-  CLUT_ASSERT_COMPARE(clut_message_append_str, clut_strings_equal(expected, actual, SIZE_MAX), actual, CLUT_MSG_EQUAL, expected, file, line, msg);
-}
-
+CLUT_API void ClutAssertEqualDouble(double expected, double actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_double, clut_doubles_are_close(expected, actual), expected, CLUT_MSG_RECEIVED, actual, file, line, msg); }
+CLUT_API void ClutAssertEqualString(const char *expected, const char *actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_str, clut_strings_equal(expected, actual, SIZE_MAX), actual, CLUT_MSG_EQUAL, expected, file, line, msg); }
 CLUT_API void ClutAssertEqualStringLen(const char *expected, const char *actual, size_t len, const char *file, int line, const char *msg) {
   CLUT_ABORT_IF_FAILED_OR_SKIPPED;
   if (clut_strings_equal(expected, actual, len))
@@ -1429,17 +1419,9 @@ CLUT_API void ClutAssertEqualPtr(const void *expected, const void *actual, const
 CLUT_API void ClutAssertNotEqualChar(char expected, char actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_char, expected != actual, actual, CLUT_MSG_NOT_EQUAL, expected, file, line, msg); }
 CLUT_API void ClutAssertNotEqualInt(int expected, int actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_int, expected != actual, actual, CLUT_MSG_NOT_EQUAL, expected, file, line, msg); }
 CLUT_API void ClutAssertNotEqualUint(size_t expected, size_t actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_uint, expected != actual, actual, CLUT_MSG_NOT_EQUAL, expected, file, line, msg); }
-CLUT_API void ClutAssertNotEqualFloat(float expected, float actual, const char *file, int line, const char *msg) {
-  CLUT_ASSERT_COMPARE(clut_message_append_float, !clut_floats_are_close(expected, actual), actual, CLUT_MSG_NOT_EQUAL, expected, file, line, msg);
-}
-CLUT_API void ClutAssertNotEqualDouble(double expected, double actual, const char *file, int line, const char *msg) {
-  CLUT_ASSERT_COMPARE(clut_message_append_double, !clut_doubles_are_close(expected, actual), actual, CLUT_MSG_NOT_EQUAL, expected, file, line, msg);
-}
-
-CLUT_API void ClutAssertNotEqualString(const char *expected, const char *actual, const char *file, int line, const char *msg) {
-  CLUT_ASSERT_COMPARE(clut_message_append_str, !clut_strings_equal(expected, actual, SIZE_MAX), actual, CLUT_MSG_NOT_EQUAL, expected, file, line, msg);
-}
-
+CLUT_API void ClutAssertNotEqualFloat(float expected, float actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_float, !clut_floats_are_close(expected, actual), actual, CLUT_MSG_NOT_EQUAL, expected, file, line, msg); }
+CLUT_API void ClutAssertNotEqualDouble(double expected, double actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_double, !clut_doubles_are_close(expected, actual), actual, CLUT_MSG_NOT_EQUAL, expected, file, line, msg); }
+CLUT_API void ClutAssertNotEqualString(const char *expected, const char *actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_str, !clut_strings_equal(expected, actual, SIZE_MAX), actual, CLUT_MSG_NOT_EQUAL, expected, file, line, msg); }
 CLUT_API void ClutAssertNotEqualStringLen(const char *expected, const char *actual, size_t len, const char *file, int line, const char *msg) {
   CLUT_ABORT_IF_FAILED_OR_SKIPPED;
   if (!clut_strings_equal(expected, actual, len))
@@ -1479,22 +1461,14 @@ CLUT_API void ClutAssertLessThanUint(size_t threshold, size_t actual, const char
 CLUT_API void ClutAssertLessOrEqualUint(size_t threshold, size_t actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_uint, actual <= threshold, actual, CLUT_MSG_LESS_OR_EQUAL, threshold, file, line, msg); }
 
 CLUT_API void ClutAssertGreaterThanFloat(float threshold, float actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_float, actual > threshold, actual, CLUT_MSG_GREATER_THAN, threshold, file, line, msg); }
-CLUT_API void ClutAssertGreaterOrEqualFloat(float threshold, float actual, const char *file, int line, const char *msg) {
-  CLUT_ASSERT_COMPARE(clut_message_append_float, actual > threshold || clut_floats_are_close(threshold, actual), actual, CLUT_MSG_GREATER_OR_EQUAL, threshold, file, line, msg);
-}
+CLUT_API void ClutAssertGreaterOrEqualFloat(float threshold, float actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_float, actual > threshold || clut_floats_are_close(threshold, actual), actual, CLUT_MSG_GREATER_OR_EQUAL, threshold, file, line, msg); }
 CLUT_API void ClutAssertLessThanFloat(float threshold, float actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_float, actual < threshold, actual, CLUT_MSG_LESS_THAN, threshold, file, line, msg); }
-CLUT_API void ClutAssertLessOrEqualFloat(float threshold, float actual, const char *file, int line, const char *msg) {
-  CLUT_ASSERT_COMPARE(clut_message_append_float, actual < threshold || clut_floats_are_close(threshold, actual), actual, CLUT_MSG_LESS_OR_EQUAL, threshold, file, line, msg);
-}
+CLUT_API void ClutAssertLessOrEqualFloat(float threshold, float actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_float, actual < threshold || clut_floats_are_close(threshold, actual), actual, CLUT_MSG_LESS_OR_EQUAL, threshold, file, line, msg); }
 
 CLUT_API void ClutAssertGreaterThanDouble(double threshold, double actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_double, actual > threshold, actual, CLUT_MSG_GREATER_THAN, threshold, file, line, msg); }
-CLUT_API void ClutAssertGreaterOrEqualDouble(double threshold, double actual, const char *file, int line, const char *msg) {
-  CLUT_ASSERT_COMPARE(clut_message_append_double, actual > threshold || clut_doubles_are_close(threshold, actual), actual, CLUT_MSG_GREATER_OR_EQUAL, threshold, file, line, msg);
-}
+CLUT_API void ClutAssertGreaterOrEqualDouble(double threshold, double actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_double, actual > threshold || clut_doubles_are_close(threshold, actual), actual, CLUT_MSG_GREATER_OR_EQUAL, threshold, file, line, msg); }
 CLUT_API void ClutAssertLessThanDouble(double threshold, double actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_double, actual < threshold, actual, CLUT_MSG_LESS_THAN, threshold, file, line, msg); }
-CLUT_API void ClutAssertLessOrEqualDouble(double threshold, double actual, const char *file, int line, const char *msg) {
-  CLUT_ASSERT_COMPARE(clut_message_append_double, actual < threshold || clut_doubles_are_close(threshold, actual), actual, CLUT_MSG_LESS_OR_EQUAL, threshold, file, line, msg);
-}
+CLUT_API void ClutAssertLessOrEqualDouble(double threshold, double actual, const char *file, int line, const char *msg) { CLUT_ASSERT_COMPARE(clut_message_append_double, actual < threshold || clut_doubles_are_close(threshold, actual), actual, CLUT_MSG_LESS_OR_EQUAL, threshold, file, line, msg); }
 
 CLUT_API void ClutAssertWithinChar(char expected, size_t delta, char actual, const char *file, int line, const char *msg) {
   CLUT_ABORT_IF_FAILED_OR_SKIPPED;
