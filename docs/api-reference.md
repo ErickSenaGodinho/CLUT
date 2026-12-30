@@ -194,6 +194,8 @@ Careful with zero: if `expected` is `0`, then `actual` has to be exactly `0`. An
 fails, no matter how tiny. Testing something that should be "about zero"? Use
 `TEST_ASSERT_WITHIN_FLOAT(0.0f, 1e-6f, actual)`.
 
+Infinities of the same sign are equal. `NaN` never equals anything, not even `NaN`.
+
 `delta` in `WITHIN_CHAR`, `WITHIN_INT` and `WITHIN_UINT` is a `size_t`. `WITHIN_FLOAT` and
 `WITHIN_DOUBLE` take a float and a double.
 
