@@ -777,8 +777,8 @@ static void clut_tap_print_yaml_escaped(FILE *stream, const char *str) {
   }
 }
 
-static void clut_tap_print_failure_fields(FILE *stream, const ClutTestFailure *f, const char *indent) {
-  fprintf(stream, "%smessage: \"", indent);
+static void clut_tap_print_failure_fields(FILE *stream, const ClutTestFailure *f, const char *first_indent, const char *indent) {
+  fprintf(stream, "%smessage: \"", first_indent);
   clut_tap_print_yaml_escaped(stream, f->message);
   fprintf(stream, "\"\n");
 
@@ -803,21 +803,11 @@ static void clut_tap_print_failures_yaml(const ClutTestResult *result) {
   fprintf(stream, "      severity: fail\n");
 
   if (result->failure_count == 1) {
-    clut_tap_print_failure_fields(stream, &result->failures[0], "      ");
+    clut_tap_print_failure_fields(stream, &result->failures[0], "      ", "      ");
   } else {
     fprintf(stream, "      failures:\n");
     for (size_t i = 0; i < result->failure_count; ++i) {
-      const ClutTestFailure *f = &result->failures[i];
-      fprintf(stream, "        - message: \"");
-      clut_tap_print_yaml_escaped(stream, f->message);
-      fprintf(stream, "\"\n");
-      fprintf(stream, "          file: \"");
-      clut_tap_print_yaml_escaped(stream, f->file);
-      fprintf(stream, "\"\n");
-      fprintf(stream, "          line: %d\n", f->line);
-      if (f->iteration >= 0) {
-        fprintf(stream, "          iteration: %d\n", f->iteration);
-      }
+      clut_tap_print_failure_fields(stream, &result->failures[i], "        - ", "          ");
     }
   }
 
