@@ -169,6 +169,14 @@ TEST(string_array) {
   VALIDATE_FAIL_MSG(TEST_ASSERT_EQUAL_STRING_ARRAY(exp_null, act_no_null, 3), "Array mismatch at Element [1]: Expected (null) but was \"test\"");
   VALIDATE_FAIL_MSG(TEST_ASSERT_EQUAL_STRING_ARRAY(act_no_null, exp_null, 3), "Array mismatch at Element [1]: Expected \"test\" but was (null)");
   VALIDATE_FAIL_MSG(TEST_ASSERT_EQUAL_STRING_ARRAY_MESSAGE(exp, act_diff_start, 3, "custom string array"), "custom string array: Array mismatch at Element [0]: Expected \"clut\" but was \"XXXX\"");
+
+  char first[] = "clut";
+  char second[] = "test";
+  char *mutable_strings[] = {first, second};
+
+  VALIDATE_PASS(TEST_ASSERT_EQUAL_STRING_ARRAY(mutable_strings, mutable_strings, 2));
+  VALIDATE_PASS(TEST_ASSERT_EQUAL_STRING_ARRAY(exp, mutable_strings, 2));
+  VALIDATE_PASS(TEST_ASSERT_EQUAL_STRING_ARRAY_MESSAGE(mutable_strings, exp, 2, "mutable"));
 }
 
 TEST(within_char_array) {
