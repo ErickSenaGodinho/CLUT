@@ -204,7 +204,7 @@ typedef struct {
 
 #define REPEATED_TEST(name, iterations)                                                                                                                                                                                                                            \
   static void CLUT_TEST_BODY(name)(ClutIterationInfo input);                                                                                                                                                                                                       \
-  CLUT_API void CLUT_TEST_WRAPPER(name)(void) { ClutRunRepeated(CLUT_TEST_BODY(name), iterations); }                                                                                                                                                               \
+  CLUT_API void CLUT_TEST_WRAPPER(name)(void) { ClutRunRepeatedWithThreshold(CLUT_TEST_BODY(name), iterations, 0); }                                                                                                                                               \
   static void CLUT_TEST_BODY(name)(ClutIterationInfo input)
 
 #define REPEATED_TEST_WITH_THRESHOLD(name, iterations, failure_threshold)                                                                                                                                                                                          \
@@ -393,7 +393,6 @@ CLUT_API void ClutSetHookAfterAll(ClutHookFn hook_fn);
 CLUT_API void ClutSetHookAfterEach(ClutHookFn hook_fn);
 
 CLUT_API void ClutRunTest(ClutTestFn test_fn);
-CLUT_API void ClutRunRepeated(ClutRepeatedTestFn test_fn, size_t iterations);
 CLUT_API void ClutRunRepeatedWithThreshold(ClutRepeatedTestFn test_fn, size_t iterations, size_t failure_threshold);
 CLUT_API void ClutRunParamTestImpl(ClutParamTestFn test_fn, const void *items, size_t item_size, size_t count);
 
@@ -1331,19 +1330,6 @@ CLUT_API void ClutSetHookAfterEach(ClutHookFn hook_fn) { Clut.hooks.after_each =
 
 CLUT_API void ClutRunTest(ClutTestFn test_fn) { CLUT_RUN_GUARDED(test_fn()); }
 
-CLUT_API void ClutRunRepeated(ClutRepeatedTestFn test_fn, size_t iterations) {
-  volatile ClutIterationInfo input = (ClutIterationInfo){.total_iterations = iterations};
-  volatile size_t failed = 0;
-  volatile size_t skipped = 0;
-  for (volatile size_t i = 0; i < iterations; ++i) {
-    Clut.current_test.iteration = (int)i;
-    input.current_iteration = i;
-    CLUT_RUN_GUARDED(test_fn(input));
-    clut_tally_iteration(&failed, &skipped);
-  }
-  clut_set_test_outcome(failed, skipped, iterations);
-}
-
 CLUT_API void ClutRunRepeatedWithThreshold(ClutRepeatedTestFn test_fn, size_t iterations, size_t failure_threshold) {
   volatile ClutIterationInfo input = (ClutIterationInfo){.total_iterations = iterations};
   volatile size_t failed = 0;
@@ -1354,7 +1340,7 @@ CLUT_API void ClutRunRepeatedWithThreshold(ClutRepeatedTestFn test_fn, size_t it
     input.current_iteration = i;
     CLUT_RUN_GUARDED(test_fn(input));
     ran++;
-    if (clut_tally_iteration(&failed, &skipped) && failed >= failure_threshold) {
+    if (clut_tally_iteration(&failed, &skipped) && failure_threshold && failed >= failure_threshold) {
       break;
     }
   }

@@ -104,8 +104,7 @@ REPEATED_TEST_WITH_THRESHOLD(FlakyNetwork, 100, 3) {
 }
 ```
 
-Yes, that hides real failures. Use it knowing that. A threshold of `0` means any failure
-fails the test.
+Yes, that hides real failures. Use it knowing that. A threshold of `0` disables early stopping: every iteration runs, and any failure fails the test. To stop at the first failure, use `1`.
 
 ## Hooks
 
