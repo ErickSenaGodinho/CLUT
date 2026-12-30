@@ -1,3 +1,30 @@
+/*
+ * clut.h - v1.0.1
+ * Single-header unit testing library for C.
+ *
+ * Author:     Erick Sena Godinho <ericksena.dev@gmail.com>
+ * Repository: https://github.com/ErickSenaGodinho/CLUT
+ *
+ * USAGE
+ *   In exactly ONE .c file, before the include:
+ *
+ *     #define CLUT_IMPLEMENTATION
+ *     #include "clut.h"
+ *
+ *   Everywhere else, just include the header.
+ *
+ * OPTIONS (define before the include or with -D)
+ *   CLUT_OUTPUT_COLOR      colored output in the default reporter
+ *   CLUT_OUTPUT_GITHUB     GitHub Actions annotations
+ *   CLUT_OUTPUT_TAP        TAP 14 output
+ *   CLUT_DISABLE_LONGJMP   do not use setjmp/longjmp
+ *   CLUT_STATIC            declare the API as static
+ *
+ * LICENSE
+ *   SPDX-License-Identifier: MIT
+ *   See the end of this file for the full text.
+ */
+
 #ifndef INCLUDE_CLUT_H
 #define INCLUDE_CLUT_H
 
@@ -1661,3 +1688,27 @@ CLUT_API void ClutAssertWithinDoubleArray(const double *expected, double delta, 
 
 #endif /* CLUT_IMPLEMENTATION_INCLUDED */
 #endif /* CLUT_IMPLEMENTATION */
+
+/*
+ * MIT License
+ *
+ * Copyright (c) 2026 Erick Sena Godinho
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR PERFORMANCE OF THE
+ * SOFTWARE.
+ */
