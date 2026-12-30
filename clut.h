@@ -617,12 +617,16 @@ static inline float clut_abs_float(float x) { return x < 0.0f ? -x : x; }
 static inline double clut_abs_double(double x) { return x < 0.0 ? -x : x; }
 
 static inline bool clut_floats_are_close(float expected, float actual) {
+  if (expected == actual)
+    return true;
   if (expected == 0.0f)
     return actual == 0.0f;
   return clut_abs_float(expected - actual) < clut_abs_float(expected) * CLUT_FLOAT_EPSILON;
 }
 
 static inline bool clut_doubles_are_close(double expected, double actual) {
+  if (expected == actual)
+    return true;
   if (expected == 0.0)
     return actual == 0.0;
   return clut_abs_double(expected - actual) < clut_abs_double(expected) * CLUT_DOUBLE_EPSILON;
@@ -643,12 +647,12 @@ static bool clut_strings_equal(const char *expected, const char *actual, size_t 
 #define CLUT_CALCULATE_DIFF(expected, actual) ((actual) > (expected) ? (uintmax_t)(actual) - (uintmax_t)(expected) : (uintmax_t)(expected) - (uintmax_t)(actual))
 
 static bool clut_within_check_float(float expected, float actual, float delta, float *diff) {
-  *diff = clut_abs_float(actual - expected);
+  *diff = expected == actual ? 0 : clut_abs_float(actual - expected);
   return *diff <= delta;
 }
 
 static bool clut_within_check_double(double expected, double actual, double delta, double *diff) {
-  *diff = clut_abs_double(actual - expected);
+  *diff = expected == actual ? 0 : clut_abs_double(actual - expected);
   return *diff <= delta;
 }
 
