@@ -619,16 +619,12 @@ static inline double clut_abs_double(double x) { return x < 0.0 ? -x : x; }
 static inline bool clut_floats_are_close(float expected, float actual) {
   if (expected == actual)
     return true;
-  if (expected == 0.0f)
-    return actual == 0.0f;
   return clut_abs_float(expected - actual) < clut_abs_float(expected) * CLUT_FLOAT_EPSILON;
 }
 
 static inline bool clut_doubles_are_close(double expected, double actual) {
   if (expected == actual)
     return true;
-  if (expected == 0.0)
-    return actual == 0.0;
   return clut_abs_double(expected - actual) < clut_abs_double(expected) * CLUT_DOUBLE_EPSILON;
 }
 
