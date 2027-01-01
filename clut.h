@@ -974,6 +974,20 @@ static const ClutReporter *clut_get_reporter(void) {
   return &CLUT_REPORTER;
 }
 
+#define CLUT_NOTIFY(event)                                                                                                                                                                                                                                                                                                     \
+  do {                                                                                                                                                                                                                                                                                                                         \
+    const ClutReporter *clut_reporter = clut_get_reporter();                                                                                                                                                                                                                                                                   \
+    if (clut_reporter->event)                                                                                                                                                                                                                                                                                                  \
+      clut_reporter->event(clut_reporter->context);                                                                                                                                                                                                                                                                            \
+  } while (0)
+
+#define CLUT_NOTIFY_ARGS(event, ...)                                                                                                                                                                                                                                                                                           \
+  do {                                                                                                                                                                                                                                                                                                                         \
+    const ClutReporter *clut_reporter = clut_get_reporter();                                                                                                                                                                                                                                                                   \
+    if (clut_reporter->event)                                                                                                                                                                                                                                                                                                  \
+      clut_reporter->event(clut_reporter->context, __VA_ARGS__);                                                                                                                                                                                                                                                               \
+  } while (0)
+
 /* ===== Message Building ===== */
 
 static void clut_register_failure(const char *file, int line) {
@@ -1183,9 +1197,7 @@ static bool clut_run_suite_hook(ClutHookFn hook, const char *hook_name) {
   Clut.suite.total_tests++;
   Clut.suite.failed++;
 
-  const ClutReporter *reporter = clut_get_reporter();
-  if (reporter->on_test_fail)
-    reporter->on_test_fail(reporter->context, &result);
+  CLUT_NOTIFY_ARGS(on_test_fail, &result);
   return false;
 }
 
@@ -1194,34 +1206,26 @@ static void clut_skip_test(const char *test_name) {
   Clut.suite.skipped++;
 
   ClutTestResult result = {test_name, NULL, 0, 0.0, 0};
-  const ClutReporter *reporter = clut_get_reporter();
-  if (reporter->on_test_skip)
-    reporter->on_test_skip(reporter->context, &result);
+  CLUT_NOTIFY_ARGS(on_test_skip, &result);
 }
 
-static void clut_report_test_result(const ClutReporter *reporter, const ClutTestResult *result) {
+static void clut_report_test_result(const ClutTestResult *result) {
   if (Clut.current_test.failed) {
     Clut.suite.failed++;
-    if (reporter->on_test_fail)
-      reporter->on_test_fail(reporter->context, result);
+    CLUT_NOTIFY_ARGS(on_test_fail, result);
   } else if (Clut.current_test.skipped) {
     Clut.suite.skipped++;
-    if (reporter->on_test_skip)
-      reporter->on_test_skip(reporter->context, result);
+    CLUT_NOTIFY_ARGS(on_test_skip, result);
   } else {
     Clut.suite.passed++;
-    if (reporter->on_test_pass)
-      reporter->on_test_pass(reporter->context, result);
+    CLUT_NOTIFY_ARGS(on_test_pass, result);
   }
 }
 
 static void clut_execute_test(ClutTestFn run_test_fn, const char *test_name) {
   clut_reset_current_test();
-  const ClutReporter *reporter = clut_get_reporter();
 
-  if (reporter->on_test_start) {
-    reporter->on_test_start(reporter->context, test_name);
-  }
+  CLUT_NOTIFY_ARGS(on_test_start, test_name);
 
   clut_run_hook(Clut.hooks.before_each);
 
@@ -1237,7 +1241,7 @@ static void clut_execute_test(ClutTestFn run_test_fn, const char *test_name) {
   clut_run_after_each();
 
   ClutTestResult result = clut_make_result(test_name, duration);
-  clut_report_test_result(reporter, &result);
+  clut_report_test_result(&result);
 }
 
 static bool clut_tally_iteration(volatile size_t *failed, volatile size_t *skipped) {
@@ -1272,10 +1276,7 @@ static void clut_run_suite_tests(void) {
 
 static void clut_finish_suite(double total_time) {
   const ClutSummary suite_summary = {Clut.suite.total_tests, Clut.suite.passed, Clut.suite.failed, Clut.suite.skipped, total_time};
-  const ClutReporter *reporter = clut_get_reporter();
-  if (reporter->on_suite_end) {
-    reporter->on_suite_end(reporter->context, &suite_summary);
-  }
+  CLUT_NOTIFY_ARGS(on_suite_end, &suite_summary);
 
   Clut.runner.summary.passed += Clut.suite.passed;
   Clut.runner.summary.failed += Clut.suite.failed;
@@ -1291,11 +1292,7 @@ CLUT_API void ClutSetReporter(const ClutReporter *reporter) { ClutCustomReporter
 
 CLUT_API void ClutRunnerBegin(void) {
   Clut.runner = (ClutRunnerState){0};
-
-  const ClutReporter *reporter = clut_get_reporter();
-  if (reporter->on_runner_start) {
-    reporter->on_runner_start(reporter->context);
-  }
+  CLUT_NOTIFY(on_runner_start);
 }
 
 CLUT_API int ClutRunnerEnd(void) {
@@ -1303,11 +1300,7 @@ CLUT_API int ClutRunnerEnd(void) {
   clut_da_free(&Clut.runner.failure_message);
   clut_da_free(&Clut.suite.registered_tests);
 
-  const ClutReporter *reporter = clut_get_reporter();
-  if (reporter->on_runner_end) {
-    reporter->on_runner_end(reporter->context, &Clut.runner.summary);
-  }
-
+  CLUT_NOTIFY_ARGS(on_runner_end, &Clut.runner.summary);
   return Clut.runner.summary.failed > 255 ? 255 : (int)Clut.runner.summary.failed;
 }
 
