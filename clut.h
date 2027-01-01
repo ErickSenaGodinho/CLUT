@@ -106,8 +106,8 @@ typedef struct {
   size_t total_iterations;
 } ClutIterationInfo;
 
-typedef void (*ClutHookFn)();
-typedef void (*ClutTestFn)();
+typedef void (*ClutHookFn)(void);
+typedef void (*ClutTestFn)(void);
 typedef void (*ClutRepeatedTestFn)(ClutIterationInfo);
 typedef void (*ClutParamTestFn)(const void *param);
 
@@ -402,11 +402,11 @@ typedef struct {
 
 CLUT_API void ClutSetReporter(const ClutReporter *reporter);
 
-CLUT_API void ClutRunnerBegin();
-CLUT_API int ClutRunnerEnd();
+CLUT_API void ClutRunnerBegin(void);
+CLUT_API int ClutRunnerEnd(void);
 
-CLUT_API void ClutSuiteBegin();
-CLUT_API void ClutSuiteEnd();
+CLUT_API void ClutSuiteBegin(void);
+CLUT_API void ClutSuiteEnd(void);
 
 CLUT_API void ClutSuiteRegisterTest(ClutTestFn test_fn, const char *test_name);
 
@@ -425,7 +425,7 @@ CLUT_API void ClutRunParamTestImpl(ClutParamTestFn test_fn, const void *items, s
     ClutRunParamTestImpl((test_fn), clut_params_, sizeof(Type), sizeof(clut_params_) / sizeof(Type));                                                                                                                                                                                                                          \
   } while (0)
 
-CLUT_API void ClutSkipTest();
+CLUT_API void ClutSkipTest(void);
 
 CLUT_API void ClutAssert(bool condition, const char *file, const int line, const char *msg);
 CLUT_API void ClutAssertEqualChar(char expected, char actual, const char *file, const int line, const char *msg);
@@ -1289,7 +1289,7 @@ static void clut_finish_suite(double total_time) {
 
 CLUT_API void ClutSetReporter(const ClutReporter *reporter) { ClutCustomReporter = reporter; }
 
-CLUT_API void ClutRunnerBegin() {
+CLUT_API void ClutRunnerBegin(void) {
   Clut.runner = (ClutRunnerState){0};
 
   const ClutReporter *reporter = clut_get_reporter();
@@ -1298,7 +1298,7 @@ CLUT_API void ClutRunnerBegin() {
   }
 }
 
-CLUT_API int ClutRunnerEnd() {
+CLUT_API int ClutRunnerEnd(void) {
   clut_da_free(&Clut.runner.failures);
   clut_da_free(&Clut.runner.failure_message);
   clut_da_free(&Clut.suite.registered_tests);
@@ -1373,7 +1373,7 @@ CLUT_API void ClutRunParamTestImpl(ClutParamTestFn test_fn, const void *items, s
   clut_set_test_outcome(failed, skipped, count);
 }
 
-CLUT_API void ClutSkipTest() {
+CLUT_API void ClutSkipTest(void) {
   Clut.current_test.skipped = true;
   CLUT_ABORT_IF_FAILED_OR_SKIPPED;
 }
