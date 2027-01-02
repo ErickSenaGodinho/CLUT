@@ -1202,8 +1202,12 @@ static void clut_reset_current_test(void) {
   clut_da_clear(&Clut.runner.failure_message);
 }
 
-static ClutTestResult clut_make_result(const char *name, double duration) {
+static void clut_resolve_failure_messages(void) {
   clut_da_foreach(ClutTestFailure, f, &Clut.runner.failures) { f->message = Clut.runner.failure_message.items + f->message_offset; }
+}
+
+static ClutTestResult clut_make_result(const char *name, double duration) {
+  clut_resolve_failure_messages();
   return (ClutTestResult){name, Clut.runner.failures.items, Clut.runner.failures.count, duration, Clut.current_test.skipped_iterations};
 }
 
@@ -1244,12 +1248,12 @@ static bool clut_run_suite_hook(ClutHookFn hook, const char *hook_name) {
   if (!Clut.current_test.failed)
     return true;
 
-  ClutTestResult test_result = clut_make_result(hook_name, duration);
+  clut_resolve_failure_messages();
 
   ClutHookResult result = {
       .hook_name = hook_name,
-      .failures = test_result.failures,
-      .failure_count = test_result.failure_count,
+      .failures = Clut.runner.failures.items,
+      .failure_count = Clut.runner.failures.count,
       .duration = duration,
   };
 
