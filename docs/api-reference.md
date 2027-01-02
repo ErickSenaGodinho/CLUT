@@ -49,7 +49,7 @@ RUNNER_BEGIN()                // init the runner. Once, before any suite
 SUITE_BEGIN()                 // open a suite. Resets the hooks
 RUN_TEST(name)                // queue a test. It runs when the suite ends
 SUITE_END()                   // run the queued tests, close the suite
-RUNNER_END()                  // print the summary, return number of failed tests (max 255)
+RUNNER_END()                  // print the summary, return failed tests + suite failures (max 255)
 ```
 
 `RUNNER_END()` is meant to be the return value of `main()`.
@@ -146,10 +146,16 @@ Hooks can use assertions like a regular test. What happens when one fails:
 
 | Hook | Fails |
 |---|---|
-| `before_all` | Every test in the suite is skipped. The hook itself is reported as a failed test named `before_all` |
+| `before_all` | Every test in the suite is skipped. The failure is reported through `on_hook_fail` and counted in `suite_failures` |
 | `before_each` | That test is not run, and it's reported as failed |
 | `after_each` | That test is reported as failed |
-| `after_all` | Reported as a failed test named `after_all` |
+| `after_all` | The failure is reported through `on_hook_fail` and counted in `suite_failures` |
+
+`before_all` and `after_all` are suite-level hooks. Their failures do not increase the
+`failed` test count; they increase `suite_failures`. Failures in `before_each` and
+`after_each` belong to the corresponding test and increase `failed`.
+
+`RUNNER_END()` returns `failed + suite_failures`, capped at 255.
 
 `TEST_SKIP()` only makes sense in `before_each`: that test is skipped. In the other hooks it
 does nothing useful.

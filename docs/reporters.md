@@ -40,9 +40,9 @@ and line that failed. No parsing on your side.
 ::notice title=PASS::Addition (0.000s)
 ::notice title=FAIL::Strings (0.000s)
 ::error file=test_strings.c,line=7,title=Strings::Expected "Hella" to be equal to "Hello"
-::notice title=Suite Summary::Tests=2 Passed=1 Failed=1 Skipped=0 Time=0.000s
+::notice title=Suite Summary::Tests=2 Passed=1 Failed=1 Skipped=0 Suite Failures=0 Time=0.000s
 
-::notice title=Runner Summary::Total Tests=2 Passed=1 Failed=1 Skipped=0 Time=0.000s
+::notice title=Runner Summary::Total Tests=2 Passed=1 Failed=1 Skipped=0 Suite Failures=0 Time=0.000s
 
 ```
 
@@ -63,11 +63,11 @@ TAP version 14
       line: 7
       ...
     1..2
-    # Suite Summary: Tests: 2, Passed: 1, Failed: 1, Skipped: 0, Time: 0.000s
+    # Suite Summary: Tests: 2, Passed: 1, Failed: 1, Skipped: 0, Suite failures: 0, Time: 0.000s
 not ok 1 - suite_1 # (0.000s)
 
 1..1
-# Runner Summary: Tests: 2, Passed: 1, Failed: 1, Skipped: 0, Time: 0.000s
+# Runner Summary: Tests: 2, Passed: 1, Failed: 1, Skipped: 0, Suite failures: 0, Time: 0.000s
 
 ```
 
@@ -95,6 +95,7 @@ typedef struct {
   void (*on_test_pass)(void *context, const ClutTestResult *result);
   void (*on_test_fail)(void *context, const ClutTestResult *result);
   void (*on_test_skip)(void *context, const ClutTestResult *result);
+  void (*on_hook_fail)(void *context, const ClutHookResult *result);
   void (*on_suite_end)(void *context, const ClutSummary *summary);
   void (*on_runner_end)(void *context, const ClutSummary *summary);
 
@@ -197,7 +198,8 @@ REPORTER(stats_reporter,
 | `on_runner_start` | `RUNNER_BEGIN()` |
 | `on_test_start` | Right before a test starts, before its `before_each` hook. Once per test, not once per iteration |
 | `on_test_pass` | Test finished, nothing failed |
-| `on_test_fail` | Test finished, something failed. Also fires for a failing `before_all` / `after_all` hook |
+| `on_test_fail` | Test finished, something failed. Includes failures from `before_each` and `after_each` |
+| `on_hook_fail` | A suite-level hook (`before_all` or `after_all`) failed |
 | `on_test_skip` | Test skipped with `TEST_SKIP()`, or never ran because `before_all` failed |
 | `on_suite_end` | `SUITE_END()`, after `after_all` |
 | `on_runner_end` | `RUNNER_END()` |
@@ -228,20 +230,33 @@ typedef struct {
   size_t passed;
   size_t failed;
   size_t skipped;
+  size_t suite_failures;               // failed before_all / after_all hooks
   double total_seconds;
 } ClutSummary;
+
+typedef struct {
+  const char *hook_name;               // "before_all" or "after_all"
+  const ClutTestFailure *failures;     // array, failure_count entries
+  size_t failure_count;
+  double duration;                     // CPU seconds (clock())
+} ClutHookResult;
 ```
 
 Things to know:
 
-- **Pointers die with the callback.** `result`, `failures`, `message`: CLUT reuses those
-  buffers for the next test. Need something later? Copy it.
+- **Pointers die with the callback.** `result`, `hook_result`, `failures` and `message`: CLUT
+  reuses those buffers. Need something later? Copy it.
 - **`iteration`** is 0-based, in `REPEATED_TEST*` and in `PARAM_TEST`. It matches
   `input.current_iteration` for the first and the array index for the second.
   `-1` means a plain `TEST`, where there are no iterations.
 - **Skipped by a failed `before_all`**: you get `on_test_skip` with no failures and no
   `on_test_start`. The test never started.
-- **Hook failures** show up as a test named `before_all` or `after_all`.
+- **Suite failures**: `ClutSummary.suite_failures` counts failed `before_all` and `after_all`
+  hooks for that summary. The runner summary accumulates this count across suites.
+- **Suite-level hook failures** are delivered through `on_hook_fail` as a `ClutHookResult`.
+  They increase `ClutSummary.suite_failures`, not `ClutSummary.failed`.
+- **`before_each` / `after_each` failures** are part of the corresponding `ClutTestResult`
+  and are reported through `on_test_fail`.
 
 ---
 

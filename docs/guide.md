@@ -36,20 +36,22 @@ gcc test.c -o test && ./test
 [ FAIL ] Strings                                       0.000s
 test_strings.c:7:Strings:Expected "Hella" to be equal to "Hello"
 --------------------------------
-Tests:      2
-Passed:     1
-Failed:     1
-Skipped:    0
+Tests:          2
+Passed:         1
+Failed:         1
+Skipped:        0
+Suite failures: 0
 --------------------------------
 Total time: 0.000s
 
 ================================
 RUNNER SUMMARY
 ================================
-Tests:      2
-Passed:     1
-Failed:     1
-Skipped:    0
+Tests:          2
+Passed:         1
+Failed:         1
+Skipped:        0
+Suite failures: 0
 --------------------------------
 Total time: 0.000s
 ```
@@ -57,7 +59,7 @@ Total time: 0.000s
 Two summaries? One per suite, one for the whole runner. With a single suite they say the
 same thing. With ten suites you'll be happy the second one exists.
 
-`main()` returns the number of failed tests (capped at 255), so a failing test fails your CI too.
+`main()` returns the number of failed tests plus suite-level hook failures (capped at 255), so a failing test or suite hook fails your CI too.
 
 A few things to notice:
 
@@ -111,8 +113,10 @@ you plug in with `USE_HOOK_*`, and the names must match.
 
 Hooks belong to a suite. `SUITE_BEGIN()` wipes them, so the next suite starts clean.
 
-Hooks can assert. A broken setup will not silently turn into a green run: what happens for
-each hook is in [api-reference.md](api-reference.md#hooks).
+Hooks can assert. A broken setup will not silently turn into a green run: `before_all` and
+`after_all` failures are counted as suite failures, separately from failed tests. Failures in
+`before_each` and `after_each` make the corresponding test fail. Details are in
+[api-reference.md](api-reference.md#hooks).
 
 ## Repeated tests
 
