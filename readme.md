@@ -29,20 +29,22 @@ Output:
 ```
 [ PASS ] Addition                                      0.000s
 --------------------------------
-Tests:      1
-Passed:     1
-Failed:     0
-Skipped:    0
+Tests:          1
+Passed:         1
+Failed:         0
+Skipped:        0
+Suite failures: 0
 --------------------------------
 Total time: 0.000s
 
 ================================
 RUNNER SUMMARY
 ================================
-Tests:      1
-Passed:     1
-Failed:     0
-Skipped:    0
+Tests:          1
+Passed:         1
+Failed:         0
+Skipped:        0
+Suite failures: 0
 --------------------------------
 Total time: 0.000s
 ```
@@ -71,7 +73,7 @@ Need more? It's there. Don't need it? It stays out of your way.
 
 - Single header integration, no external dependencies
 - Readable output, ready to go
-- CI friendly: exit code is the number of failed tests (max 255)
+- CI friendly: exit code is the number of failed tests plus suite-level hook failures (max 255)
 
 **When you want more**
 
