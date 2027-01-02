@@ -98,6 +98,7 @@ typedef struct {
   size_t passed;
   size_t failed;
   size_t skipped;
+  size_t suite_failures;
   double total_seconds;
 } ClutSummary;
 
@@ -134,6 +135,13 @@ typedef struct {
 } ClutTestResult;
 
 typedef struct {
+  const char *hook_name;
+  const ClutTestFailure *failures;
+  size_t failure_count;
+  double duration;
+} ClutHookResult;
+
+typedef struct {
   ClutTestFn fn;
   const char *name;
 } ClutRegisteredTest;
@@ -156,6 +164,7 @@ typedef struct {
   size_t passed;
   size_t failed;
   size_t skipped;
+  size_t suite_failures;
   long start_time;
   ClutRegisteredTestList registered_tests;
 } ClutSuiteState;
@@ -192,6 +201,7 @@ typedef struct {
   void (*on_test_pass)(void *context, const ClutTestResult *result);
   void (*on_test_fail)(void *context, const ClutTestResult *result);
   void (*on_test_skip)(void *context, const ClutTestResult *result);
+  void (*on_hook_fail)(void *context, const ClutHookResult *result);
   void (*on_suite_end)(void *context, const ClutSummary *summary);
   void (*on_runner_end)(void *context, const ClutSummary *summary);
 
@@ -730,15 +740,26 @@ static void clut_report_skip(void *context, const ClutTestResult *result) {
   fprintf(CLUT_STREAM_DEFAULT, "::notice title=SKIP::%s\n", result->test_name);
 }
 
+static void clut_report_hook_fail(void *context, const ClutHookResult *result) {
+  (void)context;
+  fprintf(CLUT_STREAM_FAIL, "::error title=HOOK FAIL::%s (%.3fs)\n", result->hook_name, result->duration);
+  for (size_t i = 0; i < result->failure_count; ++i) {
+    const ClutTestFailure *failure = &result->failures[i];
+    fprintf(CLUT_STREAM_FAIL, "::error file=%s,line=%d,title=%s::", failure->file, failure->line, result->hook_name);
+    clut_github_print_escaped(CLUT_STREAM_FAIL, failure->message);
+    fputc('\n', CLUT_STREAM_FAIL);
+  }
+}
+
 static void clut_report_suite_end(void *context, const ClutSummary *summary) {
   (void)context;
-  fprintf(CLUT_STREAM_DEFAULT, "::notice title=Suite Summary::Tests=%zu Passed=%zu Failed=%zu Skipped=%zu Time=%.3fs\n", summary->total_tests, summary->passed, summary->failed, summary->skipped, summary->total_seconds);
+  fprintf(CLUT_STREAM_DEFAULT, "::notice title=Suite Summary::Tests=%zu Passed=%zu Failed=%zu Skipped=%zu SuiteFailures=%zu Time=%.3fs\n", summary->total_tests, summary->passed, summary->failed, summary->skipped, summary->suite_failures, summary->total_seconds);
   fprintf(CLUT_STREAM_DEFAULT, "\n");
 }
 
 static void clut_report_runner_end(void *context, const ClutSummary *summary) {
   (void)context;
-  fprintf(CLUT_STREAM_DEFAULT, "::notice title=Runner Summary::Total Tests=%zu Passed=%zu Failed=%zu Skipped=%zu Time=%.3fs\n", summary->total_tests, summary->passed, summary->failed, summary->skipped, summary->total_seconds);
+  fprintf(CLUT_STREAM_DEFAULT, "::notice title=Runner Summary::Total Tests=%zu Passed=%zu Failed=%zu Skipped=%zu SuiteFailures=%zu Time=%.3fs\n", summary->total_tests, summary->passed, summary->failed, summary->skipped, summary->suite_failures, summary->total_seconds);
   fprintf(CLUT_STREAM_DEFAULT, "\n");
 }
 
@@ -746,6 +767,7 @@ static const ClutReporter ClutGithubReporter = {
     .on_test_pass = clut_report_pass,
     .on_test_fail = clut_report_fail,
     .on_test_skip = clut_report_skip,
+    .on_hook_fail = clut_report_hook_fail,
     .on_suite_end = clut_report_suite_end,
     .on_runner_end = clut_report_runner_end,
 };
@@ -867,15 +889,29 @@ static void clut_report_skip(void *context, const ClutTestResult *result) {
   fprintf(CLUT_STREAM_DEFAULT, "    ok %zu - %s # SKIP\n", ctx->test_index, result->test_name);
 }
 
+static void clut_report_hook_fail(void *context, const ClutHookResult *result) {
+  ClutTapContext *ctx = (ClutTapContext *)context;
+
+  clut_tap_ensure_header(ctx);
+
+  fprintf(CLUT_STREAM_DEFAULT, "    # HOOK FAIL: %s (%.3fs)\n", result->hook_name, result->duration);
+
+  for (size_t i = 0; i < result->failure_count; ++i) {
+    const ClutTestFailure *failure = &result->failures[i];
+
+    fprintf(CLUT_STREAM_DEFAULT, "    # %s:%d: %s\n", failure->file, failure->line, failure->message);
+  }
+}
+
 static void clut_report_suite_end(void *context, const ClutSummary *summary) {
   ClutTapContext *ctx = (ClutTapContext *)context;
   clut_tap_ensure_header(ctx);
   ctx->suite_index++;
 
   fprintf(CLUT_STREAM_DEFAULT, "    1..%zu\n", ctx->test_index);
-  fprintf(CLUT_STREAM_DEFAULT, "    # Suite Summary: Tests: %zu, Passed: %zu, Failed: %zu, Skipped: %zu, Time: %.3fs\n", summary->total_tests, summary->passed, summary->failed, summary->skipped, summary->total_seconds);
+  fprintf(CLUT_STREAM_DEFAULT, "    # Suite Summary: Tests: %zu, Passed: %zu, Failed: %zu, Skipped: %zu, Suite failures: %zu, Time: %.3fs\n", summary->total_tests, summary->passed, summary->failed, summary->skipped, summary->suite_failures, summary->total_seconds);
 
-  const char *status = (summary->failed > 0) ? "not ok" : "ok";
+  const char *status = (summary->failed > 0 || summary->suite_failures > 0) ? "not ok" : "ok";
   fprintf(CLUT_STREAM_DEFAULT, "%s %zu - suite_%zu # (%.3fs)\n\n", status, ctx->suite_index, ctx->suite_index, summary->total_seconds);
 
   ctx->test_index = 0;
@@ -886,7 +922,7 @@ static void clut_report_runner_end(void *context, const ClutSummary *summary) {
   clut_tap_ensure_header(ctx);
 
   fprintf(CLUT_STREAM_DEFAULT, "1..%zu\n", ctx->suite_index);
-  fprintf(CLUT_STREAM_DEFAULT, "# Runner Summary: Tests: %zu, Passed: %zu, Failed: %zu, Skipped: %zu, Time: %.3fs\n\n", summary->total_tests, summary->passed, summary->failed, summary->skipped, summary->total_seconds);
+  fprintf(CLUT_STREAM_DEFAULT, "# Runner Summary: Tests: %zu, Passed: %zu, Failed: %zu, Skipped: %zu, Suite failures: %zu, Time: %.3fs\n\n", summary->total_tests, summary->passed, summary->failed, summary->skipped, summary->suite_failures, summary->total_seconds);
 
   ctx->suite_index = 0;
   ctx->header_printed = false;
@@ -896,6 +932,7 @@ static const ClutReporter ClutTapReporter = {
     .on_test_pass = clut_report_pass,
     .on_test_fail = clut_report_fail,
     .on_test_skip = clut_report_skip,
+    .on_hook_fail = clut_report_hook_fail,
     .on_suite_end = clut_report_suite_end,
     .on_runner_end = clut_report_runner_end,
     .context = &clut_tap_context,
@@ -930,11 +967,21 @@ static void clut_report_skip(void *context, const ClutTestResult *result) {
   fprintf(CLUT_STREAM_DEFAULT, "%s%-50s\n", CLUT_YELLOW_TEXT("[ SKIP ] "), result->test_name);
 }
 
+static void clut_report_hook_fail(void *context, const ClutHookResult *result) {
+  (void)context;
+  fprintf(CLUT_STREAM_FAIL, "%s%s%-50s%.3fs%s\n", CLUT_RED_TEXT("[ HOOK FAIL ] "), CLUT_MSG_BEGIN_RED_TEXT, result->hook_name, result->duration, CLUT_MSG_END_COLOR_TEXT);
+  for (size_t i = 0; i < result->failure_count; ++i) {
+    const ClutTestFailure *f = &result->failures[i];
+    fprintf(CLUT_STREAM_FAIL, "%s%s:%d:%s:%s%s\n", CLUT_MSG_BEGIN_RED_TEXT, f->file, f->line, result->hook_name, f->message, CLUT_MSG_END_COLOR_TEXT);
+  }
+}
+
 static void clut_print_summary(const ClutSummary *summary) {
-  fprintf(CLUT_STREAM_DEFAULT, CLUT_BLUE_TEXT("Tests:      ") CLUT_GREEN_TEXT("%zu\n"), summary->total_tests);
-  fprintf(CLUT_STREAM_DEFAULT, CLUT_BLUE_TEXT("Passed:     ") CLUT_GREEN_TEXT("%zu\n"), summary->passed);
-  fprintf(CLUT_STREAM_DEFAULT, CLUT_BLUE_TEXT("Failed:     ") CLUT_RED_TEXT("%zu\n"), summary->failed);
-  fprintf(CLUT_STREAM_DEFAULT, CLUT_BLUE_TEXT("Skipped:    ") CLUT_YELLOW_TEXT("%zu\n"), summary->skipped);
+  fprintf(CLUT_STREAM_DEFAULT, CLUT_BLUE_TEXT("Tests:          ") CLUT_GREEN_TEXT("%zu\n"), summary->total_tests);
+  fprintf(CLUT_STREAM_DEFAULT, CLUT_BLUE_TEXT("Passed:         ") CLUT_GREEN_TEXT("%zu\n"), summary->passed);
+  fprintf(CLUT_STREAM_DEFAULT, CLUT_BLUE_TEXT("Failed:         ") CLUT_RED_TEXT("%zu\n"), summary->failed);
+  fprintf(CLUT_STREAM_DEFAULT, CLUT_BLUE_TEXT("Skipped:        ") CLUT_YELLOW_TEXT("%zu\n"), summary->skipped);
+  fprintf(CLUT_STREAM_DEFAULT, CLUT_BLUE_TEXT("Suite failures: ") CLUT_RED_TEXT("%zu\n"), summary->suite_failures);
   fprintf(CLUT_STREAM_DEFAULT, "--------------------------------\n");
   fprintf(CLUT_STREAM_DEFAULT, CLUT_BLUE_TEXT("Total time: %.3fs\n"), summary->total_seconds);
   fprintf(CLUT_STREAM_DEFAULT, "\n");
@@ -958,6 +1005,7 @@ static const ClutReporter ClutDefaultReporter = {
     .on_test_pass = clut_report_pass,
     .on_test_fail = clut_report_fail,
     .on_test_skip = clut_report_skip,
+    .on_hook_fail = clut_report_hook_fail,
     .on_suite_end = clut_report_suite_end,
     .on_runner_end = clut_report_runner_end,
 };
@@ -1138,6 +1186,7 @@ static void clut_reset_suite(void) {
   Clut.suite.passed = 0;
   Clut.suite.failed = 0;
   Clut.suite.skipped = 0;
+  Clut.suite.suite_failures = 0;
   Clut.suite.start_time = 0;
   clut_da_clear(&Clut.suite.registered_tests);
 }
@@ -1190,19 +1239,30 @@ static bool clut_run_suite_hook(ClutHookFn hook, const char *hook_name) {
   long start_time = clock();
   clut_run_hook(hook);
 
+  double duration = clut_elapsed_seconds(start_time);
+
   if (!Clut.current_test.failed)
     return true;
 
-  ClutTestResult result = clut_make_result(hook_name, clut_elapsed_seconds(start_time));
-  Clut.suite.total_tests++;
-  Clut.suite.failed++;
+  ClutTestResult test_result = clut_make_result(hook_name, duration);
 
-  CLUT_NOTIFY_ARGS(on_test_fail, &result);
+  ClutHookResult result = {
+      .hook_name = hook_name,
+      .failures = test_result.failures,
+      .failure_count = test_result.failure_count,
+      .duration = duration,
+  };
+
+  Clut.suite.suite_failures++;
+
+  CLUT_NOTIFY_ARGS(on_hook_fail, &result);
   return false;
 }
 
 static void clut_skip_test(const char *test_name) {
   clut_reset_current_test();
+
+  Clut.suite.total_tests++;
   Clut.suite.skipped++;
 
   ClutTestResult result = {test_name, NULL, 0, 0.0, 0};
@@ -1210,6 +1270,8 @@ static void clut_skip_test(const char *test_name) {
 }
 
 static void clut_report_test_result(const ClutTestResult *result) {
+  Clut.suite.total_tests++;
+
   if (Clut.current_test.failed) {
     Clut.suite.failed++;
     CLUT_NOTIFY_ARGS(on_test_fail, result);
@@ -1275,12 +1337,14 @@ static void clut_run_suite_tests(void) {
 }
 
 static void clut_finish_suite(double total_time) {
-  const ClutSummary suite_summary = {Clut.suite.total_tests, Clut.suite.passed, Clut.suite.failed, Clut.suite.skipped, total_time};
+  const ClutSummary suite_summary = {.total_tests = Clut.suite.total_tests, .passed = Clut.suite.passed, .failed = Clut.suite.failed, .skipped = Clut.suite.skipped, .suite_failures = Clut.suite.suite_failures, .total_seconds = total_time};
+
   CLUT_NOTIFY_ARGS(on_suite_end, &suite_summary);
 
   Clut.runner.summary.passed += Clut.suite.passed;
   Clut.runner.summary.failed += Clut.suite.failed;
   Clut.runner.summary.skipped += Clut.suite.skipped;
+  Clut.runner.summary.suite_failures += Clut.suite.suite_failures;
   Clut.runner.summary.total_tests += Clut.suite.total_tests;
   Clut.runner.summary.total_seconds += total_time;
   clut_reset_suite();
@@ -1301,7 +1365,13 @@ CLUT_API int ClutRunnerEnd(void) {
   clut_da_free(&Clut.suite.registered_tests);
 
   CLUT_NOTIFY_ARGS(on_runner_end, &Clut.runner.summary);
-  return Clut.runner.summary.failed > 255 ? 255 : (int)Clut.runner.summary.failed;
+  size_t failed = Clut.runner.summary.failed;
+  size_t suite_failures = Clut.runner.summary.suite_failures;
+
+  if (failed >= 255 || suite_failures >= 255 - failed)
+    return 255;
+
+  return (int)(failed + suite_failures);
 }
 
 CLUT_API void ClutSuiteBegin(void) {
@@ -1310,7 +1380,7 @@ CLUT_API void ClutSuiteBegin(void) {
 }
 
 CLUT_API void ClutSuiteEnd(void) {
-  if (Clut.suite.total_tests == 0) {
+  if (Clut.suite.registered_tests.count == 0) {
     return;
   }
 
@@ -1324,7 +1394,6 @@ CLUT_API void ClutSuiteEnd(void) {
 CLUT_API void ClutSuiteRegisterTest(ClutTestFn run_test_fn, const char *test_name) {
   ClutRegisteredTest pending_test = (ClutRegisteredTest){run_test_fn, test_name};
   clut_da_append(&Clut.suite.registered_tests, pending_test);
-  Clut.suite.total_tests = Clut.suite.registered_tests.count;
 }
 
 CLUT_API void ClutSetHookBeforeAll(ClutHookFn hook_fn) { Clut.hooks.before_all = hook_fn; }
